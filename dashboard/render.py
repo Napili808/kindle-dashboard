@@ -501,8 +501,9 @@ def draw_air(d, cfg, air, x, y, w):
 
 # ---------- landscape, clock layout ----------
 
-def render_clock(cfg, weather, tides, air, now, errors) -> Image.Image:
-    """Big clock top-left, weather + tides below it; 24h chart, 5-day and air on the right."""
+def render_clock(cfg, weather, tides, air, now, errors, show_clock=True) -> Image.Image:
+    """Big clock (or day and date) top-left, weather + tides below it;
+    24-hour chart, 5-day forecast and air · vog · UV on the right."""
     disp = cfg["display"]
     W, H = max(disp["width"], disp["height"]), min(disp["width"], disp["height"])
     img = Image.new("L", (W, H), WHITE)
@@ -514,17 +515,26 @@ def render_clock(cfg, weather, tides, air, now, errors) -> Image.Image:
     right_w = x + w - rx
     mid = x + left_w + gap / 2
 
-    # clock: sized so the widest time (12:59) fills the column beside AM/PM
-    hm = now.strftime("%I:%M").lstrip("0")
-    ap = now.strftime("%p")
-    fa = font(46, bold=True)
-    fh = fit_font(d, "12:59", left_w - text_w(d, "PM", fa) - 14)
-    l, t, r, b = d.textbbox((0, 0), hm, font=fh)
-    d.text((x - l, top - t), hm, font=fh, fill=BLACK)
-    d.text((x + r - l + 14, top + 4), ap, font=fa, fill=BLACK)
-    y = top + (b - t) + 28
-    d.text((x, y), now.strftime("%A, %B %-d"), font=font(46, bold=True), fill=DARK)
-    y += 72
+    if show_clock:
+        # clock: sized so the widest time (12:59) fills the column beside AM/PM
+        hm = now.strftime("%I:%M").lstrip("0")
+        ap = now.strftime("%p")
+        fa = font(46, bold=True)
+        fh = fit_font(d, "12:59", left_w - text_w(d, "PM", fa) - 14)
+        l, t, r, b = d.textbbox((0, 0), hm, font=fh)
+        d.text((x - l, top - t), hm, font=fh, fill=BLACK)
+        d.text((x + r - l + 14, top + 4), ap, font=fa, fill=BLACK)
+        y = top + (b - t) + 28
+        d.text((x, y), now.strftime("%A, %B %-d"), font=font(46, bold=True), fill=DARK)
+        y += 72
+    else:
+        # day and date instead of a clock
+        fd = font(120, bold=True)
+        l, t, r, b = d.textbbox((0, 0), now.strftime("%A"), font=fd)
+        d.text((x - l, top - t), now.strftime("%A"), font=fd, fill=BLACK)
+        y = top + (b - t) + 24
+        d.text((x, y), now.strftime("%B %-d, %Y"), font=font(52), fill=DARK)
+        y += 84
     d.line([(x, y), (x + left_w, y)], fill=BLACK, width=5)
     y += 28
 
@@ -540,6 +550,10 @@ def render_clock(cfg, weather, tides, air, now, errors) -> Image.Image:
     loc = cfg["location"]["name"]
     f = font(30)
     d.text((x + w - text_w(d, loc, f), top), loc, font=f, fill=DARK)
+    if not show_clock:
+        upd = "Updated " + now.strftime("%I:%M %p").lstrip("0")
+        fu = font(24)
+        d.text((rx, top + 4), upd, font=fu, fill=MID)
     ry = top + 45
     if weather:
         ry = draw_hourly(d, weather, rx, ry, right_w, h=330)
@@ -557,6 +571,7 @@ def render(cfg, weather, tides, now, errors, air=None) -> Image.Image:
     disp = cfg.get("display", {})
     if disp.get("orientation", "landscape") == "portrait":
         return render_portrait(cfg, weather, tides, now, errors)
-    if disp.get("layout", "clock") == "classic":
+    layout = disp.get("layout", "weather")
+    if layout == "classic":
         return render_landscape(cfg, weather, tides, now, errors)
-    return render_clock(cfg, weather, tides, air, now, errors)
+    return render_clock(cfg, weather, tides, air, now, errors, show_clock=(layout == "clock"))
