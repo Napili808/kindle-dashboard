@@ -1,11 +1,11 @@
-# Redraw the dashboard every minute (for the clock), and once shortly after boot.
-# Weather, air and tide data are reused between redraws; see [refresh] in config.toml.
+# Rebuild the dashboard at :00 and :30 every hour, and once shortly after boot.
+# (For the "clock" layout, change OnCalendar to *:*:00 to redraw every minute.)
 [Unit]
-Description=Rebuild Kindle dashboard every minute
+Description=Rebuild Kindle dashboard every 30 minutes
 
 [Timer]
 OnBootSec=1min
-OnCalendar=*:*:00
+OnCalendar=*:00,30:00
 AccuracySec=1s
 Persistent=true
 
